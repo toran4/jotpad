@@ -37,6 +37,7 @@ RUN zypper --non-interactive install --no-recommends \
 # ── Runtime deps for running inside the container (virtual display) ───────────
 RUN zypper --non-interactive install --no-recommends \
     xvfb-run \
+    xdotool \
     libxcb-icccm4 \
     libxcb-image0 \
     libxcb-keysyms1 \

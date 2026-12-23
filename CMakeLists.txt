@@ -5,6 +5,8 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
+include(CTest)
+
 # ── Find dependencies ─────────────────────────────────────────────────────────
 find_package(ECM 6.0 REQUIRED NO_MODULE)
 set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
@@ -55,6 +57,10 @@ target_link_libraries(jotpad PRIVATE
     KF6::CoreAddons
     KF6::I18n
 )
+
+if(BUILD_TESTING)
+    add_subdirectory(tests)
+endif()
 
 # ── Translations ──────────────────────────────────────────────────────────────
 ki18n_install(po)

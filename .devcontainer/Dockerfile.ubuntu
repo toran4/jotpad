@@ -15,6 +15,7 @@ RUN apt-get update -q && \
     apt-get install -y --no-install-recommends \
       ca-certificates \
       cmake ninja-build g++ git wget \
+      xvfb xauth xdotool \
       extra-cmake-modules \
       qt6-base-dev qt6-declarative-dev \
       fcitx5-frontend-qt6 \
