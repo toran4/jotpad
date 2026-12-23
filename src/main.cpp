@@ -1,8 +1,12 @@
 #include <QApplication>
+#include <QDir>
+#include <QIcon>
+#include <QLockFile>
+#include <QMessageBox>
+#include <QProcessEnvironment>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
-#include <QIcon>
-#include <QProcessEnvironment>
+#include <QStandardPaths>
 
 #include <KAboutData>
 #include <KLocalizedContext>
@@ -36,6 +40,26 @@ int main(int argc, char *argv[])
 
     const bool devMode = QProcessEnvironment::systemEnvironment().value(QStringLiteral("JOTPAD_DEV")) == QStringLiteral("1");
     const QString configName = devMode ? QStringLiteral("jotpadrc-dev") : QStringLiteral("jotpadrc");
+    const QString configPath = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+    if (configPath.isEmpty() || !QDir().mkpath(configPath)) {
+        QMessageBox::critical(nullptr, i18n("JotPad"), i18n("JotPad could not access its configuration directory:\n%1", configPath));
+        return 1;
+    }
+
+    // Keep development and production instances independent. Do not use KConfig's
+    // own <configName>.lock file, which is only held while writing changes.
+    QLockFile instanceLock(configPath + QLatin1Char('/') + configName + QStringLiteral(".instance.lock"));
+    // Instances can run for days, so only process checks should determine staleness.
+    instanceLock.setStaleLockTime(0);
+    if (!instanceLock.tryLock()) {
+        if (instanceLock.error() == QLockFile::LockFailedError) {
+            QMessageBox::information(nullptr, i18n("JotPad"), i18n("JotPad is already running."));
+            return 0;
+        }
+        QMessageBox::critical(nullptr, i18n("JotPad"), i18n("JotPad could not access its configuration directory:\n%1", configPath));
+        return 1;
+    }
+
     NoteModel noteModel(configName);
     noteModel.loadFromConfig();
 

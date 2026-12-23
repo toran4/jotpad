@@ -28,6 +28,14 @@ msgstr "En anteckningsapp med flikar"
 msgid "© 2026"
 msgstr "© 2026"
 
+#. src/main.cpp
+msgid "JotPad could not access its configuration directory:\n%1"
+msgstr "JotPad kunde inte komma åt konfigurationskatalogen:\n%1"
+
+#. src/main.cpp
+msgid "JotPad is already running."
+msgstr "JotPad körs redan."
+
 #. qml/Main.qml
 msgid "New Note"
 msgstr "Ny anteckning"

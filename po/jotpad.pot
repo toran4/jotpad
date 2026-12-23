@@ -27,6 +27,14 @@ msgstr ""
 msgid "© 2026"
 msgstr ""
 
+#. src/main.cpp
+msgid "JotPad could not access its configuration directory:\n%1"
+msgstr ""
+
+#. src/main.cpp
+msgid "JotPad is already running."
+msgstr ""
+
 #. qml/Main.qml
 msgid "New Note"
 msgstr ""
