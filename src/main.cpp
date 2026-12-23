@@ -3,14 +3,17 @@
 #include <QIcon>
 #include <QLockFile>
 #include <QMessageBox>
-#include <QProcessEnvironment>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QStandardPaths>
 
 #include <KAboutData>
-#include <KLocalizedContext>
 #include <KLocalizedString>
+#if defined(JOTPAD_HAS_KLOCALIZATION)
+#include <KLocalizedQmlContext>
+#else
+#include <KLocalizedContext>
+#endif
 
 #include "notemodel.h"
 
@@ -26,7 +29,7 @@ int main(int argc, char *argv[])
     KAboutData aboutData(
         QStringLiteral("jotpad"),
         i18n("JotPad"),
-        QStringLiteral("1.0"),
+        QStringLiteral(JOTPAD_VERSION_STRING),
         i18n("A tabbed temporary notes application"),
         KAboutLicense::GPL_V3,
         i18n("© 2026")
@@ -38,7 +41,7 @@ int main(int argc, char *argv[])
     app.setDesktopFileName(QStringLiteral("jotpad"));
     app.setWindowIcon(QIcon::fromTheme(QStringLiteral("jotpad")));
 
-    const bool devMode = QProcessEnvironment::systemEnvironment().value(QStringLiteral("JOTPAD_DEV")) == QStringLiteral("1");
+    const bool devMode = qEnvironmentVariable("JOTPAD_DEV") == QStringLiteral("1");
     const QString configName = devMode ? QStringLiteral("jotpadrc-dev") : QStringLiteral("jotpadrc");
     const QString configPath = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
     if (configPath.isEmpty() || !QDir().mkpath(configPath)) {
@@ -70,10 +73,14 @@ int main(int argc, char *argv[])
 
     QQmlApplicationEngine engine;
     // Make i18n() available in QML
+#if defined(JOTPAD_HAS_KLOCALIZATION)
+    KLocalization::setupLocalizedContext(&engine);
+#else
     engine.rootContext()->setContextObject(new KLocalizedContext(&engine));
+#endif
     engine.rootContext()->setContextProperty(QStringLiteral("noteModel"), &noteModel);
 
-    engine.load(QUrl(QStringLiteral("qrc:/qml/Main.qml")));
+    engine.load(QUrl(QStringLiteral("qrc:/qt/qml/JotPad/Main.qml")));
 
     if (engine.rootObjects().isEmpty()) {
         return -1;

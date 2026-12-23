@@ -10,10 +10,34 @@ class NoteModelTest : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void defaultTitlesFillGaps();
     void saveLoadRoundTrip();
     void autosaveWritesChanges();
     void saveFailureIsReported();
 };
+
+void NoteModelTest::defaultTitlesFillGaps()
+{
+    QTemporaryDir tempDir;
+    QVERIFY(tempDir.isValid());
+    const QString configPath = tempDir.filePath(QStringLiteral("titlesrc"));
+
+    NoteModel model(configPath);
+    model.addNote();
+    QCOMPARE(model.getTitle(0), QStringLiteral("Note 1"));
+    model.addNote();
+    QCOMPARE(model.getTitle(1), QStringLiteral("Note 2"));
+
+    model.removeNote(0);
+    model.addNote();
+    QCOMPARE(model.getTitle(1), QStringLiteral("Note 1"));
+
+    QVERIFY(model.saveToConfig());
+    NoteModel loaded(configPath);
+    loaded.loadFromConfig();
+    loaded.addNote();
+    QCOMPARE(loaded.getTitle(2), QStringLiteral("Note 3"));
+}
 
 void NoteModelTest::saveLoadRoundTrip()
 {

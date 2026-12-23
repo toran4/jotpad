@@ -116,10 +116,10 @@ void NoteModel::setSuppressCloseWarning(bool suppress)
 
 QString NoteModel::nextDefaultTitle() const
 {
-    int n = m_noteCounter + 1;
-    // Find a title that doesn't already exist
+    int n = 1;
+    // Find the first title that doesn't already exist
     while (true) {
-        QString candidate = QStringLiteral("Note %1").arg(n);
+        const QString candidate = QStringLiteral("Note %1").arg(n);
         bool found = false;
         for (const auto &note : m_notes) {
             if (note.title == candidate) {
@@ -136,7 +136,6 @@ QString NoteModel::nextDefaultTitle() const
 
 void NoteModel::addNote()
 {
-    ++m_noteCounter;
     Note note;
     note.title = nextDefaultTitle();
     note.content = QString();
@@ -209,7 +208,6 @@ void NoteModel::loadFromConfig()
     m_suppressCloseWarning = general.readEntry("suppressCloseWarning", false);
     int count = general.readEntry("count", 0);
     int savedCurrent = general.readEntry("currentIndex", 0);
-    int maxCounter = 0;
 
     beginResetModel();
     m_notes.clear();
@@ -220,18 +218,8 @@ void NoteModel::loadFromConfig()
         note.title = noteGroup.readEntry("title", QStringLiteral("Note %1").arg(i + 1));
         note.content = noteGroup.readEntry("content", QString());
         m_notes.append(note);
-
-        // Track highest note number from default titles
-        if (note.title.startsWith(QLatin1String("Note "))) {
-            bool ok = false;
-            int n = note.title.mid(5).toInt(&ok);
-            if (ok && n > maxCounter) {
-                maxCounter = n;
-            }
-        }
     }
 
-    m_noteCounter = maxCounter;
     endResetModel();
 
     if (!m_notes.isEmpty()) {

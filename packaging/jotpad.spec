@@ -31,7 +31,8 @@ KDE Frameworks 6. Notes are stored per-session in ~/.config/jotpadrc.
 %build
 cmake -B build -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INSTALL_PREFIX=%{_prefix}
+    -DCMAKE_INSTALL_PREFIX=%{_prefix} \
+    -DJOTPAD_VERSION=%{_version}
 cmake --build build
 
 %install

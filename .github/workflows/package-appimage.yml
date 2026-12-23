@@ -60,7 +60,8 @@ jobs:
         run: |
           VERSION=${{ steps.version.outputs.version }}
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_INSTALL_PREFIX=/usr
+            -DCMAKE_INSTALL_PREFIX=/usr \
+            -DJOTPAD_VERSION="${VERSION}"
 
       - name: Build
         run: cmake --build build

@@ -33,6 +33,10 @@ target_link_libraries(editorintegrationtest PRIVATE
     KF6::ConfigCore
     KF6::I18n
 )
+if(TARGET KF6::I18nQml)
+    target_link_libraries(editorintegrationtest PRIVATE KF6::I18nQml)
+    target_compile_definitions(editorintegrationtest PRIVATE JOTPAD_HAS_KLOCALIZATION)
+endif()
 add_test(NAME editor-integration COMMAND editorintegrationtest)
 set_tests_properties(editor-integration PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software"

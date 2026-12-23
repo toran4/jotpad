@@ -61,5 +61,4 @@ private:
     bool m_suppressCloseWarning = false;
     QVector<Note> m_notes;
     int m_currentIndex = -1;
-    int m_noteCounter = 0;
 };

@@ -1,7 +1,11 @@
 #include "notemodel.h"
 
-#include <KLocalizedContext>
 #include <KLocalizedString>
+#if defined(JOTPAD_HAS_KLOCALIZATION)
+#include <KLocalizedQmlContext>
+#else
+#include <KLocalizedContext>
+#endif
 
 #include <QApplication>
 #include <QQmlApplicationEngine>
@@ -29,7 +33,11 @@ public:
 
     bool load()
     {
+#if defined(JOTPAD_HAS_KLOCALIZATION)
+        KLocalization::setupLocalizedContext(&engine);
+#else
         engine.rootContext()->setContextObject(new KLocalizedContext(&engine));
+#endif
         engine.rootContext()->setContextProperty(QStringLiteral("noteModel"), &model);
         engine.load(QUrl::fromLocalFile(QStringLiteral(JOTPAD_TEST_MAIN_QML)));
         if (engine.rootObjects().isEmpty()) {

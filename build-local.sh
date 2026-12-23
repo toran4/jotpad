@@ -39,7 +39,7 @@ case "$TARGET" in
     cmake -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_INSTALL_PREFIX=/usr \
       -DCPACK_GENERATOR=DEB \
-      -DCPACK_PACKAGE_VERSION="${VERSION}" \
+      -DJOTPAD_VERSION="${VERSION}" \
       "$PROJECT_ROOT"
     cmake --build "$BUILD_DIR"
     ( cd "$BUILD_DIR" && cpack -G DEB )
@@ -51,10 +51,13 @@ case "$TARGET" in
 
   appimage)
     APPDIR="$PROJECT_ROOT/appdir"
-    rm -rf "$APPDIR" "$PROJECT_ROOT"/*.AppImage
+    rm -rf "$APPDIR"
+    rm -f "$PROJECT_ROOT"/JotPad-*.AppImage
 
     cmake -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Release \
-      -DCMAKE_INSTALL_PREFIX=/usr "$PROJECT_ROOT"
+      -DCMAKE_INSTALL_PREFIX=/usr \
+      -DJOTPAD_VERSION="${VERSION}" \
+      "$PROJECT_ROOT"
     cmake --build "$BUILD_DIR"
     DESTDIR="$APPDIR" cmake --install "$BUILD_DIR"
     # Required by -unsupported-allow-new-glibc; see package-appimage.yml.

@@ -33,6 +33,16 @@ cmake --build build
 sudo cmake --install build
 ```
 
+### Tests
+
+```bash
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+The QML tests run offscreen. The end-to-end single-instance test also requires
+`xvfb-run` and `xdotool`; CTest omits that test when they are not installed.
+
 ---
 
 ## Configuration file
