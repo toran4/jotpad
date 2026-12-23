@@ -20,6 +20,12 @@ BuildRequires:  cmake(KF6I18n)
 BuildRequires:  cmake(KF6Kirigami)
 
 Requires:       kf6-qqc2-desktop-style
+Requires:       qt6qmlimport(QtCore)
+Requires:       qt6qmlimport(QtQml)
+Requires:       qt6qmlimport(QtQuick)
+Requires:       qt6qmlimport(QtQuick.Controls)
+Requires:       qt6qmlimport(QtQuick.Layouts)
+Requires:       qt6qmlimport(org.kde.kirigami)
 
 %description
 JotPad is a tabbed temporary notes application built with Qt6 and
@@ -29,14 +35,14 @@ KDE Frameworks 6. Notes are stored per-session in ~/.config/jotpadrc.
 %autosetup
 
 %build
-cmake -B build -G Ninja \
+%cmake -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INSTALL_PREFIX=%{_prefix} \
+    -DBUILD_TESTING=OFF \
     -DJOTPAD_VERSION=%{_version}
-cmake --build build
+%ninja_build
 
 %install
-DESTDIR=%{buildroot} cmake --install build
+%ninja_install -C build
 
 %files
 %{_bindir}/jotpad

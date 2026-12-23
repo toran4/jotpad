@@ -49,16 +49,24 @@ jobs:
 
       - name: Resolve version
         id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+            version="${GITHUB_REF_NAME#v}"
           else
-            echo "version=${{ github.event.inputs.version }}" >> "$GITHUB_OUTPUT"
+            version="$INPUT_VERSION"
           fi
+          if [[ ! "$version" =~ ^[0-9][A-Za-z0-9.+:~-]*$ ]]; then
+            echo "Invalid package version: $version" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Configure
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          VERSION=${{ steps.version.outputs.version }}
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX=/usr \
             -DJOTPAD_VERSION="${VERSION}"
@@ -82,11 +90,11 @@ jobs:
           chmod +x linuxdeployqt-continuous-x86_64.AppImage
 
       - name: Create AppImage
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          VERSION=${{ steps.version.outputs.version }}
-          # Without this the AppImage is named after `git rev-parse --short HEAD`
-          # (e.g. JotPad-aff5634-x86_64.AppImage) instead of the release version.
-          export VERSION
+          # VERSION is exported by the step environment. Without it the AppImage
+          # is named after `git rev-parse --short HEAD` instead of the release version.
           # Must be a UTF-8 locale; see the long note below.
           export LC_ALL=C.UTF-8
           # Containers have no /dev/fuse, so the AppImage cannot self-mount.

@@ -7,6 +7,10 @@
 
 #include <QDebug>
 
+namespace {
+constexpr int MaxNoteCount = 1000;
+}
+
 NoteModel::NoteModel(const QString &configName, QObject *parent)
     : QAbstractListModel(parent)
     , m_configName(configName)
@@ -206,7 +210,11 @@ void NoteModel::loadFromConfig()
     KConfigGroup general = config.group(QStringLiteral("General"));
 
     m_suppressCloseWarning = general.readEntry("suppressCloseWarning", false);
-    int count = general.readEntry("count", 0);
+    const int savedCount = general.readEntry("count", 0);
+    const int count = qBound(0, savedCount, MaxNoteCount);
+    if (count != savedCount) {
+        qWarning() << "Invalid saved note count" << savedCount << "in" << m_configName << "; using" << count;
+    }
     int savedCurrent = general.readEntry("currentIndex", 0);
 
     beginResetModel();

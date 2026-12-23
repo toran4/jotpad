@@ -36,29 +36,39 @@ jobs:
 
       - name: Resolve version
         id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+            version="${GITHUB_REF_NAME#v}"
           else
-            echo "version=${{ github.event.inputs.version }}" >> "$GITHUB_OUTPUT"
+            version="$INPUT_VERSION"
           fi
+          if [[ ! "$version" =~ ^[0-9][A-Za-z0-9.+:~-]*$ ]]; then
+            echo "Invalid package version: $version" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Create source tarball
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          VERSION=${{ steps.version.outputs.version }}
           git archive --prefix="jotpad-${VERSION}/" HEAD \
             | gzip > "/tmp/jotpad-${VERSION}.tar.gz"
 
       - name: Set up rpmbuild tree
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          VERSION=${{ steps.version.outputs.version }}
           mkdir -p /usr/src/packages/{SOURCES,SPECS,BUILD,RPMS,SRPMS}
           cp "/tmp/jotpad-${VERSION}.tar.gz" /usr/src/packages/SOURCES/
           cp packaging/jotpad.spec /usr/src/packages/SPECS/
 
       - name: Build RPM
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          VERSION=${{ steps.version.outputs.version }}
           rpmbuild -bb /usr/src/packages/SPECS/jotpad.spec \
             --define "_version ${VERSION}"
 

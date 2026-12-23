@@ -1,9 +1,12 @@
 #include "notemodel.h"
 
 #include <QDir>
+#include <QFile>
 #include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTest>
+
+#include <limits>
 
 class NoteModelTest : public QObject
 {
@@ -11,6 +14,8 @@ class NoteModelTest : public QObject
 
 private Q_SLOTS:
     void defaultTitlesFillGaps();
+    void invalidNoteCountIsBounded_data();
+    void invalidNoteCountIsBounded();
     void saveLoadRoundTrip();
     void autosaveWritesChanges();
     void saveFailureIsReported();
@@ -37,6 +42,36 @@ void NoteModelTest::defaultTitlesFillGaps()
     loaded.loadFromConfig();
     loaded.addNote();
     QCOMPARE(loaded.getTitle(2), QStringLiteral("Note 3"));
+}
+
+void NoteModelTest::invalidNoteCountIsBounded_data()
+{
+    QTest::addColumn<int>("savedCount");
+    QTest::addColumn<int>("expectedCount");
+
+    QTest::newRow("negative") << -10 << 0;
+    QTest::newRow("maximum integer") << std::numeric_limits<int>::max() << 1000;
+}
+
+void NoteModelTest::invalidNoteCountIsBounded()
+{
+    QFETCH(int, savedCount);
+    QFETCH(int, expectedCount);
+
+    QTemporaryDir tempDir;
+    QVERIFY(tempDir.isValid());
+    const QString configPath = tempDir.filePath(QStringLiteral("invalid-countrc"));
+
+    QFile file(configPath);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    const QByteArray contents = QByteArrayLiteral("[General]\ncount=") + QByteArray::number(savedCount) + QByteArrayLiteral("\n");
+    QCOMPARE(file.write(contents), contents.size());
+    file.close();
+
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral(".*Invalid saved note count.*")));
+    NoteModel model(configPath);
+    model.loadFromConfig();
+    QCOMPARE(model.count(), expectedCount);
 }
 
 void NoteModelTest::saveLoadRoundTrip()

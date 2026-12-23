@@ -60,8 +60,9 @@ jobs:
       - name: Configure
         # Package metadata (maintainer, section, dependencies) lives in
         # CMakeLists.txt so it has a single source of truth.
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          VERSION=${{ steps.version.outputs.version }}
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX=/usr \
             -DCPACK_GENERATOR=DEB \
