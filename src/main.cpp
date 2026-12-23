@@ -55,9 +55,9 @@ int main(int argc, char *argv[])
         return -1;
     }
 
-    int result = app.exec();
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, &noteModel, [&noteModel]() {
+        noteModel.saveToConfig();
+    });
 
-    noteModel.saveToConfig();
-
-    return result;
+    return app.exec();
 }

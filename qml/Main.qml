@@ -195,13 +195,9 @@ Kirigami.ApplicationWindow {
                         textArea.loadCurrent()
                     }
                     function onCountChanged() {
-                        // If count changed and loadedIndex is now gone, reload
-                        if (noteModel.count === 0) {
-                            textArea.text = ""
-                            textArea.loadedIndex = -1
-                        } else if (textArea.loadedIndex !== noteModel.currentIndex) {
-                            textArea.loadCurrent()
-                        }
+                        // A removed note can be replaced at the same numeric
+                        // index without currentIndexChanged being emitted.
+                        textArea.loadCurrent()
                     }
                 }
 

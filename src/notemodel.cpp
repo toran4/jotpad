@@ -3,10 +3,19 @@
 #include <KConfig>
 #include <KConfigGroup>
 
+#include <kconfig_version.h>
+
+#include <QDebug>
+
 NoteModel::NoteModel(const QString &configName, QObject *parent)
     : QAbstractListModel(parent)
     , m_configName(configName)
 {
+    m_saveTimer.setSingleShot(true);
+    m_saveTimer.setInterval(1000);
+    connect(&m_saveTimer, &QTimer::timeout, this, [this]() {
+        saveToConfig();
+    });
 }
 
 int NoteModel::rowCount(const QModelIndex &parent) const
@@ -40,17 +49,25 @@ bool NoteModel::setData(const QModelIndex &index, const QVariant &value, int rol
     }
 
     Note &note = m_notes[index.row()];
+    const QString newValue = value.toString();
     switch (role) {
     case TitleRole:
-        note.title = value.toString();
+        if (note.title == newValue) {
+            return true;
+        }
+        note.title = newValue;
         break;
     case ContentRole:
-        note.content = value.toString();
+        if (note.content == newValue) {
+            return true;
+        }
+        note.content = newValue;
         break;
     default:
         return false;
     }
     Q_EMIT dataChanged(index, index, {role});
+    scheduleSave();
     return true;
 }
 
@@ -79,6 +96,7 @@ void NoteModel::setCurrentIndex(int index)
     }
     m_currentIndex = index;
     Q_EMIT currentIndexChanged();
+    scheduleSave();
 }
 
 bool NoteModel::suppressCloseWarning() const
@@ -92,10 +110,7 @@ void NoteModel::setSuppressCloseWarning(bool suppress)
         return;
     }
     m_suppressCloseWarning = suppress;
-    KConfig config(m_configName);
-    KConfigGroup general = config.group(QStringLiteral("General"));
-    general.writeEntry("suppressCloseWarning", suppress);
-    config.sync();
+    saveToConfig();
     Q_EMIT suppressCloseWarningChanged();
 }
 
@@ -129,9 +144,10 @@ void NoteModel::addNote()
     beginInsertRows(QModelIndex(), m_notes.size(), m_notes.size());
     m_notes.append(note);
     endInsertRows();
-    Q_EMIT countChanged();
 
     setCurrentIndex(m_notes.size() - 1);
+    Q_EMIT countChanged();
+    scheduleSave();
 }
 
 void NoteModel::removeNote(int index)
@@ -143,14 +159,20 @@ void NoteModel::removeNote(int index)
     beginRemoveRows(QModelIndex(), index, index);
     m_notes.remove(index);
     endRemoveRows();
-    Q_EMIT countChanged();
 
     if (m_notes.isEmpty()) {
         setCurrentIndex(-1);
-    } else {
-        int newIndex = qMin(index, m_notes.size() - 1);
-        setCurrentIndex(newIndex);
+    } else if (index < m_currentIndex) {
+        // Keep the same note selected after an earlier tab is removed.
+        setCurrentIndex(m_currentIndex - 1);
+    } else if (index == m_currentIndex) {
+        setCurrentIndex(qMin(index, m_notes.size() - 1));
     }
+
+    // This must come after the selection update. It also tells the editor to
+    // reload when the selected note was replaced at the same numeric index.
+    Q_EMIT countChanged();
+    scheduleSave();
 }
 
 void NoteModel::setTitle(int index, const QString &title)
@@ -211,7 +233,6 @@ void NoteModel::loadFromConfig()
 
     m_noteCounter = maxCounter;
     endResetModel();
-    Q_EMIT countChanged();
 
     if (!m_notes.isEmpty()) {
         m_currentIndex = qBound(0, savedCurrent, m_notes.size() - 1);
@@ -219,10 +240,22 @@ void NoteModel::loadFromConfig()
     } else {
         m_currentIndex = -1;
     }
+    Q_EMIT countChanged();
 }
 
-void NoteModel::saveToConfig() const
+void NoteModel::scheduleSave()
 {
+    // Do not restart the timer on every keystroke: even continuous typing
+    // should reach disk periodically.
+    if (!m_saveTimer.isActive()) {
+        m_saveTimer.start();
+    }
+}
+
+bool NoteModel::saveToConfig()
+{
+    m_saveTimer.stop();
+
     KConfig config(m_configName);
     KConfigGroup general = config.group(QStringLiteral("General"));
     general.writeEntry("count", m_notes.size());
@@ -243,5 +276,14 @@ void NoteModel::saveToConfig() const
         noteGroup.writeEntry("content", m_notes.at(i).content);
     }
 
-    config.sync();
+#if KCONFIG_VERSION_MAJOR > 6 || (KCONFIG_VERSION_MAJOR == 6 && KCONFIG_VERSION_MINOR >= 33)
+    const bool saved = config.syncNow();
+#else
+    const bool saved = config.sync();
+#endif
+    if (!saved) {
+        qWarning() << "Failed to save notes using configuration" << m_configName;
+        return false;
+    }
+    return true;
 }

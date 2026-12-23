@@ -3,6 +3,7 @@
 #include <QAbstractListModel>
 #include <QObject>
 #include <QString>
+#include <QTimer>
 #include <QVector>
 
 struct Note {
@@ -44,7 +45,7 @@ public:
     Q_INVOKABLE QString getContent(int index) const;
 
     void loadFromConfig();
-    void saveToConfig() const;
+    bool saveToConfig();
 
 Q_SIGNALS:
     void countChanged();
@@ -53,8 +54,10 @@ Q_SIGNALS:
 
 private:
     QString nextDefaultTitle() const;
+    void scheduleSave();
 
     QString m_configName;
+    QTimer m_saveTimer;
     bool m_suppressCloseWarning = false;
     QVector<Note> m_notes;
     int m_currentIndex = -1;
